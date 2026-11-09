@@ -1,4 +1,5 @@
 """Project-wide settings: paths, study design, and the country list."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,7 +14,11 @@ TRAIN_END_YEAR = 2014          # first training window: 1995-2014
 TEST_YEARS = range(2015, 2024)  # rolling evaluation, one test year at a time
 
 ONSET_DEATHS = 25      # deaths in a month that count as conflict
-PEACE_MONTHS = 12      # months below ONSET_DEATHS required before an onset
+PEACE_MONTHS = int(os.environ.get("PEACE_MONTHS", 12))  # months below ONSET_DEATHS required before an onset
+# Non-default peace windows write their own targets file so the main run is untouched,
+# e.g. PEACE_MONTHS=6 python -m src.target  ->  targets_peace6.parquet
+PEACE_SUFFIX = "" if PEACE_MONTHS == 12 else f"_peace{PEACE_MONTHS}"
+TARGETS_FILE = f"targets{PEACE_SUFFIX}.parquet"
 # UCDP GED violence types that can produce an onset. Each type is coded
 # separately (ONSET_DEATHS after PEACE_MONTHS below it, for that type), and an
 # onset of any type counts; see target.py.

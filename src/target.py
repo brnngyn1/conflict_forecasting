@@ -23,7 +23,8 @@ Targets are NaN when t+h runs past the end of the data.
 import numpy as np
 import pandas as pd
 
-from src.config import HORIZONS, ONSET_DEATHS, ONSET_VIOLENCE, PEACE_MONTHS, PROCESSED_DIR
+from src.config import (HORIZONS, ONSET_DEATHS, ONSET_VIOLENCE, PEACE_MONTHS, PEACE_SUFFIX,
+                        PROCESSED_DIR, TARGETS_FILE)
 
 TYPE_LABELS = {"sb_deaths": "intrastate", "is_deaths": "interstate",
                "ns_deaths": "non-state", "os_deaths": "one-sided"}
@@ -93,8 +94,8 @@ if __name__ == "__main__":
     for h in HORIZONS:
         print(f"  h={h}: {int(rows[f'onset_within_{h}'].sum())} positive rows (within)")
 
-    out = PROCESSED_DIR / "targets.parquet"
+    out = PROCESSED_DIR / TARGETS_FILE
     panel.assign(month=panel["month"].astype(str)).to_parquet(out, index=False)
     onsets[["gwcode", "country", "month", "onset_type", *ONSET_VIOLENCE]].to_csv(
-        PROCESSED_DIR / "onsets.csv", index=False)
-    print(f"\nSaved {out} and onsets.csv")
+        PROCESSED_DIR / f"onsets{PEACE_SUFFIX}.csv", index=False)
+    print(f"\nSaved {out} and onsets{PEACE_SUFFIX}.csv")

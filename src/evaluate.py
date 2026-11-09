@@ -27,6 +27,7 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, brier_score_loss
 
 from src.config import (COST_RATIOS, HORIZONS, PROCESSED_DIR, RESULTS_DIR,
+                        TARGETS_FILE,
                         SSA_COUNTRIES, STUDY_START, TEST_YEARS)
 from src.features import FEATURE_GROUPS, add_features, feature_columns
 from src.models import MODELS
@@ -57,7 +58,7 @@ def fit_predict(name, train, test, features, target):
 
 
 def run(models, horizons, groups, train_region="africa"):
-    panel = pd.read_parquet(PROCESSED_DIR / "targets.parquet")
+    panel = pd.read_parquet(PROCESSED_DIR / TARGETS_FILE)
     panel["month"] = pd.PeriodIndex(panel["month"], freq="M")
     panel = add_features(panel)
     features = feature_columns(panel, groups)

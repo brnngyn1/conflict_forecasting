@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score
 
-from src.config import COST_RATIOS, PROCESSED_DIR, RESULTS_DIR
+from src.config import COST_RATIOS, PROCESSED_DIR, RESULTS_DIR, TARGETS_FILE
 
 SEED = 42
 
@@ -93,7 +93,7 @@ def summarise(point, draws, horizon):
 def run(tag, reps, subset=None):
     preds = pd.read_parquet(RESULTS_DIR / f"predictions_{tag}.parquet")
     if subset == "quiet":
-        t = pd.read_parquet(PROCESSED_DIR / "targets.parquet")
+        t = pd.read_parquet(PROCESSED_DIR / TARGETS_FILE)
         risk = [c for c in t if c.startswith("at_risk_")]
         quiet = t.loc[t[risk].all(axis=1), ["gwcode", "month"]]
         preds = preds.merge(quiet, on=["gwcode", "month"])

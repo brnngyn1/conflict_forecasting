@@ -17,3 +17,5 @@ results/*
 ml.py
 script1.py
 .pytest_cache/
+.DS_Store
+script.py
