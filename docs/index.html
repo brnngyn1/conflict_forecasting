@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onset Risk Map · Sub-Saharan Africa</title>
+<meta name="description" content="Month-by-month map of how each forecasting model ranked violence-onset risk across Sub-Saharan Africa, 2015–2023.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control strip over a two-column atlas (map | country dossier), notes below; stacks on phones. */
+:root {
+  --bg: #f5f6f3; --surface: #ffffff; --fg: #1c2220; --muted: #5d6763; --line: #d9ddd8;
+  --land-out: #e3e5e0; --border: #ffffff;
+  --risk-0: #f4eedd; --risk-1: #e29a55; --risk-2: #7c1d22;
+  --accent: #9a3324; --onset: #111614;
+  --m-baseline: #7d8682; --m-logit: #3b6ea5; --m-gbt: #b4442b; --m-mlp: #2e8a7a;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111514; --surface: #181d1b; --fg: #e5eae7; --muted: #99a49f; --line: #2c3431;
+  --land-out: #232a27; --border: #111514;
+  --risk-0: #27302c; --risk-1: #a9552f; --risk-2: #f6b98b;
+  --accent: #f0a37a; --onset: #f4f6f5;
+  --m-baseline: #8f9894; --m-logit: #79a7dc; --m-gbt: #f08a64; --m-mlp: #5cc3ae; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111514; --surface: #181d1b; --fg: #e5eae7; --muted: #99a49f; --line: #2c3431;
+  --land-out: #232a27; --border: #111514;
+  --risk-0: #27302c; --risk-1: #a9552f; --risk-2: #f6b98b;
+  --accent: #f0a37a; --onset: #f4f6f5;
+  --m-baseline: #8f9894; --m-logit: #79a7dc; --m-gbt: #f08a64; --m-mlp: #5cc3ae; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+@media (prefers-color-scheme: dark) { html { color-scheme: dark; } }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.foot { color: var(--muted); font-size: 13px; }
+.foot a { color: var(--accent); }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 4vw, 38px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 68ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; padding-block: 14px; border-block: 1px solid var(--line); }
+.ctl { display: grid; gap: 6px; min-width: 0; }
+.ctl > span { font-family: var(--font-data); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 14px var(--font-body); color: var(--fg); background: transparent; border: 0; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .play:focus-visible, .toplist button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+select { font: 500 14px var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+
+.timeline { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.play { font: 600 14px var(--font-body); background: var(--accent); color: var(--bg); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; min-width: 84px; }
+.when { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; min-width: 6.2ch; }
+input[type="range"] { flex: 1 1 260px; min-width: 0; accent-color: var(--accent); }
+
+.atlas { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .atlas { grid-template-columns: minmax(0, 1fr); } }
+.mapbox { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+#map { width: 100%; height: auto; display: block; }
+#map path.c { stroke: var(--border); stroke-width: .6; cursor: pointer; }
+#map path.c:hover { stroke: var(--fg); stroke-width: 1.2; }
+#map path.c.sel { stroke: var(--fg); stroke-width: 2; }
+#map path.ctx { fill: var(--land-out); stroke: var(--border); stroke-width: .6; }
+#map path.hit { fill: none; stroke: var(--onset); stroke-width: 1.6; stroke-dasharray: 3 2; pointer-events: none; }
+#map circle.isle { stroke: var(--border); stroke-width: .8; cursor: pointer; }
+#map circle.on { fill: var(--onset); stroke: var(--surface); stroke-width: 1.2; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 8px 6px 2px; font-size: 13px; color: var(--muted); }
+.legend .ramp { display: grid; gap: 3px; }
+.legend .bar { width: 180px; max-width: 46vw; height: 10px; border-radius: 3px; }
+.legend .ticks { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: 11px; }
+.legend .key { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+.tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); padding: 8px 10px; border-radius: 6px; font-size: 13px; line-height: 1.4; max-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.tip b { font-family: var(--font-display); font-size: 14px; }
+.tip .mono { font-family: var(--font-data); font-size: 12px; }
+
+aside { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font-family: var(--font-display); font-size: 20px; margin: 0; line-height: 1.2; }
+.panel h3 { font-family: var(--font-data); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0; font-weight: 500; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat { display: grid; gap: 2px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
+.stat .k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.stat .v { font-family: var(--font-data); font-size: 18px; font-variant-numeric: tabular-nums; }
+.stat.cur { border-color: var(--fg); }
+.status { font-size: 14px; color: var(--muted); margin: 0; }
+.status strong { color: var(--fg); font-weight: 600; }
+#chart { width: 100%; height: auto; display: block; }
+#chart text { fill: var(--muted); font-family: var(--font-data); font-size: 10px; }
+#chart .grid line { stroke: var(--line); }
+.toplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.toplist button { width: 100%; display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 90px 2.6em; gap: 8px; align-items: center; text-align: left; font: 400 14px var(--font-body); color: var(--fg); background: transparent; border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; }
+.toplist button:hover { background: var(--bg); }
+.toplist .n { font-family: var(--font-data); font-size: 12px; color: var(--muted); }
+.toplist .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toplist .b { height: 8px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; }
+.toplist .b i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.toplist .pc { font-family: var(--font-data); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.toplist .mk { color: var(--accent); font-weight: 700; }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.notes h3 { font-family: var(--font-display); color: var(--fg); font-size: 15px; margin: 0 0 4px; }
+.notes p { margin: 0; max-width: 60ch; }
+.loading { color: var(--muted); padding: 40px; text-align: center; }
+@media (max-width: 520px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .when { font-size: 22px; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Out-of-sample forecasts · Sub-Saharan Africa · 2015–2023</div>
+    <h1>Where each model saw onset risk, month by month</h1>
+    <p class="lede">Each country is shaded by how highly the chosen model ranked its risk of a new violence onset in the coming months. Every forecast comes from a model trained only on earlier years. Dots mark the onsets that actually happened.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Map settings">
+    <div class="ctl"><span id="lbl-model">Model</span><div class="seg" id="model" aria-labelledby="lbl-model"></div></div>
+    <div class="ctl"><span><label for="horizon">Forecast horizon</label></span>
+      <select id="horizon"><option value="1">1 month ahead</option><option value="2">2 months</option><option value="3" selected>3 months</option><option value="4">4 months</option><option value="5">5 months</option><option value="6">6 months</option></select></div>
+    <div class="ctl"><span><label for="mode">Shade by</label></span>
+      <select id="mode"><option value="rank">Risk rank</option><option value="a5">Alarms at 5:1 cost ratio</option><option value="a10">Alarms at 10:1 cost ratio</option><option value="a20">Alarms at 20:1 cost ratio</option></select></div>
+    <div class="ctl"><span id="lbl-view">Time step</span><div class="seg" id="view" aria-labelledby="lbl-view">
+      <button type="button" data-v="month" aria-pressed="true">Month</button><button type="button" data-v="year" aria-pressed="false">Year</button></div></div>
+  </div>
+
+  <div class="timeline">
+    <button type="button" class="play" id="play">Play</button>
+    <div class="when" id="when" aria-live="polite">—</div>
+    <input type="range" id="time" min="0" max="107" value="0" aria-label="Month">
+  </div>
+
+  <div class="atlas">
+    <div class="mapbox" id="mapbox">
+      <svg id="map" viewBox="0 0 640 660" role="img" aria-label="Map of Africa shaded by forecast risk"><text x="320" y="330" text-anchor="middle" fill="currentColor">Loading map…</text></svg>
+      <div class="legend" id="legend"></div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <aside>
+      <section class="panel" id="dossier" aria-live="polite">
+        <h3>Selected country</h3>
+        <h2 id="cname">—</h2>
+        <div class="stats" id="stats"></div>
+        <p class="status" id="cstatus"></p>
+        <svg id="chart" viewBox="0 0 420 190" aria-label="Risk rank over time for all four models"></svg>
+      </section>
+      <section class="panel">
+        <h3 id="toptitle">Highest-ranked countries</h3>
+        <ol class="toplist" id="top"></ol>
+      </section>
+    </aside>
+  </div>
+
+  <div class="notes">
+    <div><h3>Reading the shading</h3><p>Risk rank is the share of all Sub-Saharan country-months from 2015 to 2023 that the model scored lower. A rank of 95 means the model placed that month in its top 5%. Ranks put the four models on one scale, since their raw scores differ. Logistic regression's scores in particular run high because of class weighting.</p></div>
+    <div><h3>Alarms</h3><p>The alarm views show whether the model would have raised a warning at that cost ratio, using the threshold chosen on the two years before each test year. A dashed outline marks a country where an onset of any type followed within the chosen horizon, so you can see hits and misses.</p></div>
+    <div><h3>Countries, not regions</h3><p>The models forecast at the country level, so each country gets one shade. North Africa is shown in grey because the models train on it but are not tested there. Small island states are drawn as circles.</p></div>
+  </div>
+  <p class="foot">Data: UCDP GED v25.1, ACLED, ICEWS, REIGN, Powell &amp; Thyne coups. Borders: Natural Earth. Code and method: <a href="https://github.com/brnngyn1/conflict_forecasting">github.com/brnngyn1/conflict_forecasting</a>.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+const MODELS = [["gbt","Trees"],["logit","Logit"],["mlp","Neural net"],["baseline","Baseline"]];
+const ISLES = new Set([402, 403, 581, 590, 591]);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const state = { model: "gbt", h: 3, mode: "rank", view: "month", t: 0, sel: 530, playing: null };
+let R, G, NM, byGw = {}, colors = {}, years = [];
+const $ = id => document.getElementById(id);
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  colors = { r0: v("--risk-0"), r1: v("--risk-1"), r2: v("--risk-2"), out: v("--land-out"), line: v("--line"), fg: v("--fg"), muted: v("--muted"), accent: v("--accent"),
+    m: Object.fromEntries(MODELS.map(([k]) => [k, v("--m-" + k)])) };
+  colors.ramp = d3.scaleLinear().domain([0, 70, 100]).range([colors.r0, colors.r1, colors.r2]).interpolate(d3.interpolateLab).clamp(true);
+}
+
+function key() { return state.model + "|" + state.h; }
+function idx(c, m) { return c * NM + m; }
+function ratioBit() { return { a5: 2, a10: 3, a20: 4 }[state.mode]; }
+function monthsOf(t) { if (state.view === "month") return [t]; const y = years[t]; return R.months.map((m, i) => m.startsWith(y) ? i : -1).filter(i => i >= 0); }
+function label(t) { if (state.view === "year") return years[t]; const [y, m] = R.months[t].split("-"); return MON[+m - 1] + " " + y; }
+
+// value 0..100 used for shading
+function value(c, t) {
+  const d = R.data[key()], ms = monthsOf(t);
+  if (state.mode === "rank") return d3.mean(ms, m => d.r[idx(c, m)]);
+  const b = ratioBit(); return 100 * d3.mean(ms, m => (d.f[idx(c, m)] >> b) & 1);
+}
+function fill(c, t) {
+  const v = value(c, t);
+  if (state.mode !== "rank" && state.view === "month") return v > 0 ? colors.r2 : colors.r0;
+  return colors.ramp(state.mode === "rank" ? v : 30 + v * 0.7);
+}
+function onsetsIn(t) { const ms = new Set(monthsOf(t)); return R.onsets.filter(o => ms.has(o.m)); }
+function followed(c, t) { return state.view === "month" && R.y[state.h][idx(c, t)] === 1; }
+
+let svg, gC, gHit, gOn, path, proj;
+function drawMap() {
+  svg = d3.select("#map"); svg.selectAll("*").remove();
+  proj = d3.geoAzimuthalEqualArea().rotate([-18, -2]).fitExtent([[8, 8], [632, 652]], G);
+  path = d3.geoPath(proj);
+  const ctx = G.features.filter(f => f.properties.gw == null), ssa = G.features.filter(f => f.properties.gw != null);
+  svg.append("g").selectAll("path").data(ctx).join("path").attr("class", "ctx").attr("d", path);
+  gC = svg.append("g");
+  gC.selectAll("path").data(ssa).join("path").attr("class", "c").attr("d", path)
+    .on("mousemove", (e, f) => tip(e, f.properties.gw)).on("mouseleave", hideTip)
+    .on("click", (e, f) => select(f.properties.gw));
+  gC.selectAll("circle").data(ssa.filter(f => ISLES.has(f.properties.gw))).join("circle").attr("class", "isle")
+    .attr("r", 5.5).attr("cx", f => path.centroid(f)[0]).attr("cy", f => path.centroid(f)[1])
+    .on("mousemove", (e, f) => tip(e, f.properties.gw)).on("mouseleave", hideTip).on("click", (e, f) => select(f.properties.gw));
+  gHit = svg.append("g"); gOn = svg.append("g");
+}
+
+function centroid(gw) { const f = G.features.find(x => x.properties.gw === gw); return proj(d3.geoCentroid(f)); }
+
+function render() {
+  const t = state.t, ci = byGw;
+  gC.selectAll("path.c, circle.isle").attr("fill", f => fill(ci[f.properties.gw], t)).classed("sel", f => f.properties.gw === state.sel);
+  const hits = G.features.filter(f => f.properties.gw != null && followed(ci[f.properties.gw], t));
+  gHit.selectAll("path").data(hits, f => f.properties.gw).join("path").attr("class", "hit").attr("d", path);
+  const ons = onsetsIn(t);
+  gOn.selectAll("circle").data(ons, o => o.c + "-" + o.m).join("circle").attr("class", "on").attr("r", 4.5)
+    .attr("cx", o => centroid(R.countries[o.c].gw)[0]).attr("cy", o => centroid(R.countries[o.c].gw)[1]);
+  $("when").textContent = label(t);
+  $("time").value = t;
+  legend(); dossier(); top();
+}
+
+function legend() {
+  const el = $("legend"), monthAlarm = state.mode !== "rank" && state.view === "month";
+  const r = state.mode === "rank" ? "Risk rank" : state.view === "year" ? "Share of months with an alarm" : null;
+  let h = "";
+  if (r) {
+    const stops = d3.range(0, 101, 10).map(v => colors.ramp(state.mode === "rank" ? v : 30 + v * 0.7) + " " + v + "%").join(",");
+    h += `<div class="ramp"><span>${r}</span><div class="bar" style="background:linear-gradient(90deg,${stops})"></div><div class="ticks"><span>${state.mode === "rank" ? "0" : "0%"}</span><span>${state.mode === "rank" ? "50" : "50%"}</span><span>${state.mode === "rank" ? "100" : "100%"}</span></div></div>`;
+  }
+  if (monthAlarm) h += `<span class="key"><span class="sw" style="background:${colors.r2}"></span>Alarm raised</span><span class="key"><span class="sw" style="background:${colors.r0};border:1px solid ${colors.line}"></span>No alarm</span>`;
+  h += `<span class="key"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="4.5" fill="var(--onset)"/></svg>Onset this ${state.view}</span>`;
+  if (state.view === "month") h += `<span class="key"><svg width="18" height="14" aria-hidden="true"><rect x="1" y="1" width="16" height="12" fill="none" stroke="var(--onset)" stroke-width="1.6" stroke-dasharray="3 2"/></svg>Onset within ${state.h} month${state.h > 1 ? "s" : ""}</span>`;
+  el.innerHTML = h;
+}
+
+function fmtVal(c, t, model) {
+  const d = R.data[model + "|" + state.h], ms = monthsOf(t);
+  return Math.round(d3.mean(ms, m => d.r[idx(c, m)]));
+}
+
+function dossier() {
+  const c = byGw[state.sel], t = state.t, name = R.countries[c].name, ms = monthsOf(t);
+  $("cname").textContent = name;
+  $("stats").innerHTML = MODELS.map(([k, lab]) => `<div class="stat${k === state.model ? " cur" : ""}"><span class="k"><span class="dot" style="background:${colors.m[k]}"></span>${lab}</span><span class="v">${fmtVal(c, t, k)}</span></div>`).join("");
+  const d = R.data[key()], bits = [[5, 2], [10, 3], [20, 4]];
+  const alarmTxt = bits.map(([r, b]) => { const n = d3.sum(ms, m => (d.f[idx(c, m)] >> b) & 1); return state.view === "month" ? (n ? r + ":1" : null) : (n ? `${r}:1 in ${n} of ${ms.length} months` : null); }).filter(Boolean);
+  const mname = MODELS.find(m => m[0] === state.model)[1];
+  const ons = R.onsets.filter(o => o.c === c && (state.view === "year" ? ms.includes(o.m) : o.m > t && o.m <= t + state.h));
+  let s = `Risk rank in ${label(t)} (${state.h}-month horizon). <strong>${mname}</strong> ${alarmTxt.length ? "raised an alarm at " + alarmTxt.join(", ") : "raised no alarm at 5:1, 10:1 or 20:1"}.`;
+  s += ons.length ? ` <strong>Onset ${state.view === "year" ? "that year" : "followed"}</strong>: ${ons.map(o => typeName(o.t) + " in " + label2(o.m)).join("; ")}.` : ` No onset ${state.view === "year" ? "that year" : "in the next " + state.h + " month" + (state.h > 1 ? "s" : "")}.`;
+  $("cstatus").innerHTML = s;
+  chart(c);
+}
+function typeName(t) { return t.replace("nonstate", "non-state").replace("onesided", "one-sided").split("+").join(" and "); }
+function label2(m) { const [y, mm] = R.months[m].split("-"); return MON[+mm - 1] + " " + y; }
+
+function chart(c) {
+  const W = 420, H = 190, m = { l: 28, r: 8, t: 8, b: 30 };
+  const x = d3.scaleLinear().domain([0, NM - 1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
+  const s = d3.select("#chart"); s.selectAll("*").remove();
+  const g = s.append("g").attr("class", "grid");
+  [0, 50, 90, 100].forEach(v => { g.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)); s.append("text").attr("x", m.l - 5).attr("y", y(v) + 3).attr("text-anchor", "end").text(v); });
+  years.forEach((yr, i) => { if (i % 2 === 0) s.append("text").attr("x", x(i * 12)).attr("y", H - 16).text(yr); });
+  // highlight current period
+  const ms = monthsOf(state.t);
+  s.append("rect").attr("x", x(ms[0]) - 1).attr("width", Math.max(2, x(ms[ms.length - 1]) - x(ms[0]) + 2)).attr("y", m.t).attr("height", H - m.b - m.t).attr("fill", colors.line);
+  const order = MODELS.map(d => d[0]).filter(k => k !== state.model).concat([state.model]);
+  order.forEach(k => {
+    const d = R.data[k + "|" + state.h], pts = d3.range(NM).map(i => [x(i), y(d.r[idx(c, i)])]);
+    s.append("path").attr("d", d3.line()(pts)).attr("fill", "none").attr("stroke", colors.m[k])
+      .attr("stroke-width", k === state.model ? 2 : 1).attr("opacity", k === state.model ? 1 : .45);
+  });
+  R.onsets.filter(o => o.c === c).forEach(o => {
+    s.append("line").attr("x1", x(o.m)).attr("x2", x(o.m)).attr("y1", H - m.b + 2).attr("y2", H - m.b - 6).attr("stroke", "var(--onset)").attr("stroke-width", 2);
+  });
+  s.append("text").attr("x", W - m.r).attr("y", H - 3).attr("text-anchor", "end").text("Ticks on the axis mark onsets");
+}
+
+function top() {
+  const t = state.t, rows = R.countries.map((cc, i) => ({ i, gw: cc.gw, name: cc.name, v: value(i, t), hit: followed(i, t) || onsetsIn(t).some(o => o.c === i) }))
+    .sort((a, b) => b.v - a.v).slice(0, 8);
+  $("toptitle").textContent = state.mode === "rank" ? `Highest-ranked countries, ${label(t)}` : `Most alarms, ${label(t)}`;
+  $("top").innerHTML = rows.map((r, k) => `<li><button type="button" data-gw="${r.gw}"><span class="n">${k + 1}</span><span class="nm">${r.name}${r.hit ? ' <span class="mk" title="Onset followed">●</span>' : ""}</span><span class="b"><i style="width:${r.v}%"></i></span><span class="pc">${Math.round(r.v)}${state.mode === "rank" ? "" : "%"}</span></button></li>`).join("");
+}
+
+const tipEl = $("tip");
+function tip(e, gw) {
+  const c = byGw[gw], t = state.t, box = $("mapbox").getBoundingClientRect();
+  const d = R.data[key()], ms = monthsOf(t), mname = MODELS.find(m => m[0] === state.model)[1];
+  const score = d3.mean(ms, m => d.p[idx(c, m)]) / 1000;
+  const a10 = d3.sum(ms, m => (d.f[idx(c, m)] >> 3) & 1);
+  tipEl.innerHTML = `<b>${R.countries[c].name}</b><br>${mname}, ${label(t)}<br><span class="mono">rank ${fmtVal(c, t, state.model)} · score ${score.toFixed(3)}</span><br>${state.view === "month" ? (a10 ? "Alarm at 10:1" : "No alarm at 10:1") : a10 + " of " + ms.length + " months alarmed at 10:1"}${followed(c, t) ? "<br>Onset followed within " + state.h + " mo" : ""}`;
+  tipEl.hidden = false;
+  let x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;
+  if (x + 240 > box.width) x = e.clientX - box.left - 250;
+  tipEl.style.left = Math.max(4, x) + "px"; tipEl.style.top = y + "px";
+}
+function hideTip() { tipEl.hidden = true; }
+function select(gw) { state.sel = gw; render(); }
+
+function setView(v) {
+  const prev = state.view; if (v === prev) return;
+  state.view = v;
+  if (v === "year") state.t = Math.floor(state.t / 12); else state.t = state.t * 12;
+  $("time").max = v === "year" ? years.length - 1 : NM - 1;
+  $("time").setAttribute("aria-label", v === "year" ? "Year" : "Month");
+  document.querySelectorAll("#view button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  render();
+}
+
+function togglePlay() {
+  if (state.playing) { clearInterval(state.playing); state.playing = null; $("play").textContent = "Play"; return; }
+  const max = +$("time").max; if (state.t >= max) state.t = 0;
+  $("play").textContent = "Pause";
+  state.playing = setInterval(() => { if (state.t >= max) { togglePlay(); return; } state.t++; render(); }, state.view === "year" ? 900 : 350);
+}
+
+function wire() {
+  $("model").innerHTML = MODELS.map(([k, lab]) => `<button type="button" data-m="${k}" aria-pressed="${k === state.model}"><span class="dot" style="background:var(--m-${k})"></span>${lab}</button>`).join("");
+  $("model").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.model = b.dataset.m; document.querySelectorAll("#model button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+  $("view").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
+  $("horizon").addEventListener("change", e => { state.h = +e.target.value; render(); });
+  $("mode").addEventListener("change", e => { state.mode = e.target.value; render(); });
+  $("time").addEventListener("input", e => { state.t = +e.target.value; render(); });
+  $("play").addEventListener("click", togglePlay);
+  $("top").addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(+b.dataset.gw); });
+  const re = () => { readColors(); render(); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", re);
+  new MutationObserver(re).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+
+Promise.all([fetch("risk.json").then(r => r.json()), fetch("africa.json").then(r => r.json())]).then(([risk, geo]) => {
+  R = risk; G = geo; NM = R.months.length;
+  R.countries.forEach((c, i) => byGw[c.gw] = i);
+  years = [...new Set(R.months.map(m => m.slice(0, 4)))];
+  // open on the month with the most onsets in the following three months
+  const sums = d3.range(NM).map(m => d3.sum(R.countries, (_, c) => R.y[3][idx(c, m)]));
+  state.t = sums.indexOf(d3.max(sums));
+  readColors(); drawMap(); wire(); render();
+}).catch(err => { $("map").innerHTML = `<text x="320" y="330" text-anchor="middle" fill="currentColor">The map data did not load (${err.message}). Reload the page to try again.</text>`; });
+})();
+</script>
+
+</body>
+</html>

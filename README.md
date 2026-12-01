@@ -22,6 +22,7 @@ python -m src.evaluate --groups ged      # GED-only models -> results/metrics_ge
 python -m src.evaluate --tag all         # all sources     -> results/metrics_all.csv
 python -m src.bootstrap --tag all                 # 95% CIs -> results/bootstrap_all.csv
 python -m src.bootstrap --tag all --subset quiet  # same, quiet countries only
+python -m src.export_map    # forecasts -> docs/risk.json for the risk map
 pytest                      # checks onsets, CAMEO parsing, spillover, bootstrap
 ```
 
@@ -39,6 +40,17 @@ pytest                      # checks onsets, CAMEO parsing, spillover, bootstrap
 | `src/features.py` | Merges all sources into predictors known at the forecast origin |
 | `src/models.py` | Baseline, logit, gradient-boosted trees, MLP |
 | `src/evaluate.py` | Rolling train/test by year, cost-ratio thresholds, pooled metrics |
+| `src/export_map.py` | Exports forecasts and onsets for the interactive map in `docs/` |
+
+## Risk map
+
+`docs/` holds an interactive map of each model's out-of-sample risk rank for every
+Sub-Saharan country, month by month from 2015 to 2023, with actual onsets marked.
+GitHub Pages serves it from the `docs/` folder on `main`. To preview it locally:
+
+```bash
+python -m http.server --directory docs 8000   # then open http://localhost:8000
+```
 
 ## Data coverage caveats
 
